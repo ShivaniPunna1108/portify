@@ -1,0 +1,78 @@
+.dash { position: relative; isolation: isolate; min-height: 100vh; background: #f4f2ff; color: #111; }
+.dash-loading { padding: 2rem; }
+.dash-top { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: #fff; border-bottom: 1px solid #e5e5ee; }
+.dash-top span { margin-right: 1rem; color: #666; }
+.dash-top button, .ghost { padding: 0.45rem 0.9rem; border: 1px solid #ccc; background: #fff; border-radius: 8px; cursor: pointer; }
+.dash-logo-link { color: inherit; text-decoration: none; cursor: pointer; transition: color 0.15s; }
+.dash-logo-link:hover { color: #6c4de6; }
+.dash-form { max-width: 720px; margin: 0 auto; padding: 2rem 1.5rem 4rem; display: flex; flex-direction: column; gap: 1.5rem; }
+.dash-form h1 { margin: 0; }
+.dash-form section { display: flex; flex-direction: column; gap: 0.7rem; background: #fff; padding: 1.25rem; border-radius: 12px; border: 1px solid #e5e5ee; }
+.dash-form h2 { margin: 0 0 0.25rem; font-size: 1.1rem; }
+.dash-form input:not([type="radio"]):not([type="checkbox"]), .dash-form textarea { padding: 0.7rem; border: 1px solid #ccc; border-radius: 8px; font: inherit; }
+.tpl-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.tpl { padding: 0.7rem 1.2rem; border: 2px solid #ddd; border-radius: 10px; cursor: pointer; text-transform: capitalize; }
+.tpl input { display: none; }
+.tpl.active { border-color: #6c4de6; background: #f1eeff; }
+.proj { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.9rem; border: 1px dashed #ccc; border-radius: 10px; }
+.check { display: flex; gap: 0.5rem; align-items: center; }
+.save-row { display: flex; align-items: center; gap: 1rem; }
+.save-row button { padding: 0.8rem 1.6rem; border: 0; border-radius: 10px; background: #6c4de6; color: #fff; font-size: 1rem; cursor: pointer; }
+.slug-row { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.4rem; flex-wrap: wrap; }
+.slug-row span { color: #666; }
+.slug-row input { flex: 1; min-width: 140px; }
+.view-btn { align-self: flex-start; padding: 0.6rem 1.1rem; border-radius: 8px; background: #111; color: #fff; text-decoration: none; }
+
+/* ---------- Background ---------- */
+.dash::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40rem 28rem at 8% -5%, rgba(124, 92, 240, 0.28), transparent 60%),
+    radial-gradient(36rem 26rem at 100% 10%, rgba(155, 123, 255, 0.25), transparent 60%),
+    radial-gradient(34rem 24rem at 60% 105%, rgba(108, 77, 230, 0.18), transparent 60%),
+    radial-gradient(rgba(108, 77, 230, 0.16) 1.2px, transparent 1.4px) 0 0 / 26px 26px;
+  animation: bgDrift 20s ease-in-out infinite alternate; }
+.dash::after { content: ""; position: fixed; z-index: -1; pointer-events: none; width: 34rem; height: 34rem; right: -10rem; bottom: -10rem; border-radius: 50%;
+  background: radial-gradient(circle, rgba(155, 123, 255, 0.35), transparent 65%);
+  filter: blur(10px); animation: bgFloat 18s ease-in-out infinite; }
+@keyframes bgDrift { to { transform: translate3d(-2%, 2%, 0) scale(1.06); } }
+@keyframes bgFloat { 50% { transform: translate(-6rem, -4rem) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .dash::before, .dash::after { animation: none; } }
+/* ---------- Customize ---------- */
+.sub-label { font-weight: 600; font-size: 0.9rem; }
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.swatch { width: 2.1rem; height: 2.1rem; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #ccc; cursor: pointer; }
+.swatch.on { box-shadow: 0 0 0 3px #6c4de6; }
+.dash-form .custom-color { display: flex; align-items: center; gap: 0.5rem; }
+.dash-form .custom-color input[type="color"] { width: 3rem; height: 2.4rem; padding: 0.15rem; cursor: pointer; }
+.dash-form select { padding: 0.7rem; border: 1px solid #ccc; border-radius: 8px; font: inherit; background: #fff; }
+.sec-checks { display: flex; flex-wrap: wrap; gap: 1.2rem; }
+/* ---------- Photos and uploads ---------- */
+.photo-row { display: flex; align-items: center; gap: 1rem; }
+.photo-prev { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 3px solid #e5e5ee; flex-shrink: 0; }
+.photo-prev.empty { display: grid; place-items: center; background: #f1eeff; color: #6c4de6; font-size: 1.6rem; font-weight: 700; }
+.photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.upload-btn { display: inline-block; cursor: pointer; }
+.proj-prev { width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; border: 1px solid #e5e5ee; }
+.hint { color: #7a7a96; }
+.upload-error { margin: 0; padding: 0.7rem 0.9rem; border-radius: 10px; background: #fff0ef; color: #c0261c; }
+/* ---------- Inbox link ---------- */
+.inbox-link { display: inline-flex; align-items: center; gap: 0.4rem; margin-right: 1rem; color: #111; font-size: 0.9rem; font-weight: 600; text-decoration: none; }
+.inbox-link:hover { color: #6c4de6; }
+.inbox-count { display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: #e5484d; color: #fff; font-size: 0.72rem; font-weight: 700; }
+/* ---------- Insights ---------- */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; }
+@media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+.stat { padding: 0.9rem; border: 1px solid #e5e5ee; border-radius: 12px; background: #faf8ff; }
+.stat b { display: block; font-size: 1.5rem; letter-spacing: -0.02em; }
+.stat small { color: #7a7a96; }
+.bars { display: flex; align-items: flex-end; gap: 0.5rem; height: 120px; padding-top: 0.5rem; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; gap: 0.3rem; }
+.bar-wrap { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.bar { width: 100%; max-width: 38px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #8d6dff, #6c4de6); }
+.bar-col span { font-size: 0.7rem; color: #7a7a96; }
+
+/* ---------- QR code ---------- */
+.qr-box { display: flex; align-items: center; gap: 1rem; padding: 0.9rem; border: 1px solid #e5e5ee; border-radius: 12px; background: #faf8ff; }
+.qr-box img { width: 120px; height: 120px; border-radius: 8px; background: #fff; flex-shrink: 0; }
+.qr-box p { margin: 0.2rem 0 0.6rem; color: #7a7a96; font-size: 0.85rem; }
+.qr-dl { display: inline-block; text-decoration: none; color: inherit; }

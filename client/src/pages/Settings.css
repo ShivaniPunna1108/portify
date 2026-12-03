@@ -1,0 +1,22 @@
+.settings { min-height: 100vh; background: radial-gradient(40rem 26rem at 8% -5%, rgba(124, 92, 240, 0.22), transparent 60%), radial-gradient(36rem 26rem at 100% 10%, rgba(155, 123, 255, 0.2), transparent 60%), #f4f2ff; color: #16162a; }
+.settings *, .settings *::before, .settings *::after { box-sizing: border-box; }
+.settings-top { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: #fff; border-bottom: 1px solid #e5e5ee; }
+.settings-back { color: #6c4de6; text-decoration: none; font-weight: 600; }
+.settings-back:hover { text-decoration: underline; }
+.settings-main { max-width: 640px; margin: 0 auto; padding: 2rem 1.5rem 4rem; display: flex; flex-direction: column; gap: 1.2rem; }
+.settings-main h1 { margin: 0; font-size: 2rem; letter-spacing: -0.03em; }
+.settings-card { display: flex; flex-direction: column; gap: 0.8rem; padding: 1.4rem; border: 1px solid #e5e5ee; border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgba(60, 40, 140, 0.05); }
+.settings-card h2 { margin: 0; font-size: 1.15rem; }
+.settings-card p { margin: 0; color: #64648a; }
+.settings-card input { width: 100%; padding: 0.75rem 0.85rem; border: 1px solid #d9d9e8; border-radius: 10px; font: inherit; }
+.settings-card input:focus { outline: none; border-color: #6c4de6; box-shadow: 0 0 0 4px rgba(108, 77, 230, 0.14); }
+.settings-card button { align-self: flex-start; padding: 0.7rem 1.4rem; border: 0; border-radius: 10px; background: #6c4de6; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.settings-card button:disabled { opacity: 0.6; cursor: wait; }
+.settings-row { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.badge { display: inline-block; padding: 0.15rem 0.7rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.badge.ok { background: #e3f7ea; color: #1c7a3c; }
+.badge.warn { background: #fff3d6; color: #8a5a00; }
+.msg-ok { color: #1c7a3c; }
+.msg-err { color: #c0261c; }
+.danger-card { border-color: #f3c6c2; }
+.danger-card button { background: #c0261c; }
