@@ -76,3 +76,35 @@
 .qr-box img { width: 120px; height: 120px; border-radius: 8px; background: #fff; flex-shrink: 0; }
 .qr-box p { margin: 0.2rem 0 0.6rem; color: #7a7a96; font-size: 0.85rem; }
 .qr-dl { display: inline-block; text-decoration: none; color: inherit; }
+/* ---------- AI helper ---------- */
+.ai-btn { align-self: flex-start; padding: 0.4rem 0.9rem; border: 1px solid #d9ccff; border-radius: 999px; background: #f6f2ff; color: #6c4de6; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.ai-btn:hover { background: #ece5ff; }
+.ai-panel { display: flex; flex-direction: column; gap: 0.7rem; padding: 0.9rem; border: 1px solid #d9ccff; border-radius: 12px; background: #faf8ff; }
+.ai-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.ai-row input { flex: 1; min-width: 180px; }
+.ai-result { padding: 0.8rem; border: 1px dashed #c9bdf7; border-radius: 10px; background: #fff; white-space: pre-wrap; line-height: 1.55; }
+.ai-go { padding: 0.5rem 1.1rem; border: 0; border-radius: 8px; background: #6c4de6; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.ai-go:disabled, .ai-panel .ghost:disabled { opacity: 0.6; cursor: wait; }
+.ai-err { margin: 0; color: #c0261c; font-size: 0.9rem; }
+.ai-note { color: #7a7a96; font-size: 0.8rem; }
+/* ---------- Preview links ---------- */
+.preview-links { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+/* ---------- Section order ---------- */
+.order-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.order-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.7rem; border: 1px solid #e5e5ee; border-radius: 10px; background: #fff; cursor: grab; transition: border-color 0.15s, background 0.15s; }
+.order-item.drag-over { border-color: #6c4de6; background: #f4f1ff; }
+.order-item.is-hidden { opacity: 0.55; }
+.order-handle { color: #9a9ab5; font-size: 1.1rem; user-select: none; }
+.order-label { flex: 1; font-weight: 600; }
+.order-tag { padding: 0.05rem 0.55rem; border-radius: 999px; background: #fff3d6; color: #8a5a00; font-size: 0.75rem; }
+.order-btns { display: flex; gap: 0.3rem; }
+.order-btns .ghost { padding: 0.15rem 0.55rem; font-size: 0.8rem; }
+.order-btns .ghost:disabled { opacity: 0.35; cursor: default; }
+/* ---------- Most clicked ---------- */
+.clicks { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.4rem; }
+.clicks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.clicks li { display: grid; grid-template-columns: minmax(110px, 190px) 1fr 2.2rem; align-items: center; gap: 0.7rem; font-size: 0.9rem; }
+.click-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.click-bar { height: 10px; border-radius: 99px; background: #eeeaff; overflow: hidden; }
+.click-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #8d6dff, #6c4de6); }
+.clicks li b { text-align: right; }

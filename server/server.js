@@ -10,6 +10,9 @@ import contactRoutes from "./routes/contact.js";
 import exploreRoutes from "./routes/explore.js";
 import viewsRoutes from "./routes/views.js";
 import shareRoutes from "./routes/share.js";
+import aiRoutes from "./routes/ai.js";
+import adminRoutes from "./routes/admin.js";
+import notifyRoutes from "./routes/notify.js";
 
 dotenv.config();
 
@@ -66,6 +69,9 @@ app.use("/api/contact", contactRoutes);
 app.use("/api/explore", exploreRoutes);
 app.use("/api/views", viewsRoutes);
 app.use("/share", shareRoutes);
+app.use("/api/ai", aiRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/notify", notifyRoutes);
 
 // Last resort: never show stack traces to visitors
 app.use((err, req, res, next) => {

@@ -27,3 +27,14 @@
 .msg-actions .btn-link { background: #6c4de6; border-color: #6c4de6; color: #fff; }
 .msg-actions .btn-link:hover { color: #fff; filter: brightness(1.08); }
 .msg-actions .danger:hover { border-color: #c0261c; color: #c0261c; }
+/* ---------- Email notifications switch ---------- */
+.inbox-notify { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1.2rem; padding: 0.9rem 1.1rem; border: 1px solid #e5e5ee; border-radius: 12px; background: #fff; }
+.inbox-notify small { color: #7a7a96; }
+.inbox-warn { margin: 0; color: #8a5a00; font-size: 0.9rem; }
+.inbox-switch { display: flex; align-items: center; gap: 0.7rem; cursor: pointer; font-weight: 600; }
+.inbox-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.inbox-slider { position: relative; width: 46px; height: 25px; border-radius: 99px; background: #cfcfe0; transition: background 0.2s; flex-shrink: 0; }
+.inbox-slider::after { content: ""; position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2); transition: transform 0.2s; }
+.inbox-switch input:checked + .inbox-slider { background: #22a45d; }
+.inbox-switch input:checked + .inbox-slider::after { transform: translateX(21px); }
+.inbox-switch input:focus-visible + .inbox-slider { outline: 3px solid rgba(108, 77, 230, 0.4); outline-offset: 2px; }

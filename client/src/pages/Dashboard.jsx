@@ -4,6 +4,7 @@ import { uploadImage, uploadsReady } from "../uploadImage";
 import InsightsCard from "./InsightsCard";
 import QrCode from "./QrCode";
 import VerifyBanner from "./VerifyBanner";
+import AiHelper from "./AiHelper";
 import "./Dashboard.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -11,6 +12,7 @@ const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const TEMPLATES = [
   "developer", "designer", "minimal", "creative", "professional", "neon",
   "elegant", "bold", "gradient", "terminal", "magazine", "soft",
+  "aurora", "blueprint", "notebook", "swiss", "sunset", "bento",
 ];
 const SWATCHES = ["#6c4de6", "#e8436b", "#0891b2", "#16a34a", "#f59e0b", "#2563eb", "#db2777", "#111827"];
 const SECTIONS = [
@@ -19,8 +21,14 @@ const SECTIONS = [
   ["experience", "Experience"],
   ["education", "Education"],
   ["certifications", "Certifications"],
+  ["achievements", "Achievements"],
+  ["services", "Services"],
+  ["testimonials", "Testimonials"],
+  ["languages", "Languages"],
   ["contact", "Contact links"],
 ];
+const SECTION_LABELS = Object.fromEntries(SECTIONS);
+const DEFAULT_ORDER = SECTIONS.map(([id]) => id).filter((id) => id !== "contact");
 const FONTS = [
   ["", "Template default"],
   ["sans", "Sans-serif"],
@@ -32,12 +40,27 @@ const EMPTY = {
   experience: { role: "", company: "", period: "", description: "" },
   education: { school: "", degree: "", year: "" },
   certifications: { name: "", issuer: "", year: "" },
+  achievements: { title: "", detail: "", year: "" },
+  services: { name: "", description: "" },
+  testimonials: { quote: "", author: "", role: "" },
+  languages: { name: "", level: "" },
   projects: { title: "", description: "", link: "", tech: "", image: "" },
 };
 
 const list = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
 const initialsOf = (name = "") =>
   name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+
+// Saved order first, then any sections that are missing from it
+const normalizeOrder = (saved) => {
+  const seen = new Set();
+  return [...(Array.isArray(saved) ? saved : []), ...DEFAULT_ORDER].filter(
+    (id) => DEFAULT_ORDER.includes(id) && !seen.has(id) && seen.add(id)
+  );
+};
+
+const pick = (arr, fields) =>
+  (arr || []).map((x) => Object.fromEntries(fields.map((f) => [f, x[f] || ""])));
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -56,6 +79,7 @@ export default function Dashboard() {
     accent: "",
     font: "",
     hiddenSections: [],
+    sectionOrder: DEFAULT_ORDER,
     isPublished: false,
     listed: true,
     acceptMessages: true,
@@ -66,6 +90,10 @@ export default function Dashboard() {
     experience: [],
     education: [],
     certifications: [],
+    achievements: [],
+    services: [],
+    testimonials: [],
+    languages: [],
     projects: [],
   });
   const [slug, setSlug] = useState("");
@@ -74,6 +102,8 @@ export default function Dashboard() {
   const [uploading, setUploading] = useState("");
   const [uploadError, setUploadError] = useState("");
   const [unread, setUnread] = useState(0);
+  const [dragFrom, setDragFrom] = useState(null);
+  const [dragOver, setDragOver] = useState(null);
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -108,6 +138,7 @@ export default function Dashboard() {
           accent: p.accent || "",
           font: p.font || "",
           hiddenSections: p.hiddenSections || [],
+          sectionOrder: normalizeOrder(p.sectionOrder),
           isPublished: !!p.isPublished,
           listed: p.listed !== false,
           acceptMessages: p.acceptMessages !== false,
@@ -115,22 +146,13 @@ export default function Dashboard() {
           linkedin: p.links?.linkedin || "",
           email: p.links?.email || f.email,
           website: p.links?.website || "",
-          experience: (p.experience || []).map((x) => ({
-            role: x.role || "",
-            company: x.company || "",
-            period: x.period || "",
-            description: x.description || "",
-          })),
-          education: (p.education || []).map((x) => ({
-            school: x.school || "",
-            degree: x.degree || "",
-            year: x.year || "",
-          })),
-          certifications: (p.certifications || []).map((x) => ({
-            name: x.name || "",
-            issuer: x.issuer || "",
-            year: x.year || "",
-          })),
+          experience: pick(p.experience, ["role", "company", "period", "description"]),
+          education: pick(p.education, ["school", "degree", "year"]),
+          certifications: pick(p.certifications, ["name", "issuer", "year"]),
+          achievements: pick(p.achievements, ["title", "detail", "year"]),
+          services: pick(p.services, ["name", "description"]),
+          testimonials: pick(p.testimonials, ["quote", "author", "role"]),
+          languages: pick(p.languages, ["name", "level"]),
           projects: (p.projects || []).map((pr) => ({
             title: pr.title || "",
             description: pr.description || "",
@@ -170,7 +192,18 @@ export default function Dashboard() {
         : [...f.hiddenSections, id],
     }));
 
-  // Helpers for the lists (experience, education, certifications, projects)
+  // Move a section in the order list (drag and drop, or the arrow buttons)
+  const moveSection = (from, to) =>
+    setForm((f) => {
+      if (from === null || to === null || from === to) return f;
+      if (to < 0 || to >= f.sectionOrder.length) return f;
+      const next = [...f.sectionOrder];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return { ...f, sectionOrder: next };
+    });
+
+  // Helpers for the lists (experience, education, projects, and so on)
   const setItem = (listName, i, field, value) =>
     setForm((f) => ({
       ...f,
@@ -213,6 +246,7 @@ export default function Dashboard() {
       accent: form.accent,
       font: form.font,
       hiddenSections: form.hiddenSections,
+      sectionOrder: form.sectionOrder,
       isPublished: form.isPublished,
       listed: form.listed,
       acceptMessages: form.acceptMessages,
@@ -226,6 +260,10 @@ export default function Dashboard() {
       experience: form.experience,
       education: form.education,
       certifications: form.certifications,
+      achievements: form.achievements,
+      services: form.services,
+      testimonials: form.testimonials,
+      languages: form.languages,
       projects: form.projects
         .filter((p) => p.title.trim())
         .map((p) => ({
@@ -268,7 +306,7 @@ export default function Dashboard() {
             Inbox
             {unread > 0 && <b className="inbox-count">{unread}</b>}
           </Link>
-                    <Link to="/settings" className="inbox-link">Settings</Link>
+          <Link to="/settings" className="inbox-link">Settings</Link>
           <span>{user?.name}</span>
           <button type="button" onClick={logout}>Log out</button>
         </div>
@@ -276,8 +314,8 @@ export default function Dashboard() {
 
       <form className="dash-form" onSubmit={save}>
         <h1>Build your portfolio</h1>
-                <VerifyBanner token={token} />
-                <InsightsCard token={token} />
+        <VerifyBanner token={token} />
+        <InsightsCard token={token} />
 
         <section>
           <h2>1. About you</h2>
@@ -331,6 +369,13 @@ export default function Dashboard() {
           <input name="title" placeholder="Title (e.g. Full Stack Developer)" value={form.title} onChange={handleChange} />
           <input name="location" placeholder="Location" value={form.location} onChange={handleChange} />
           <textarea name="bio" rows="4" placeholder="Short bio" value={form.bio} onChange={handleChange} />
+          <AiHelper
+            token={token}
+            kind="bio"
+            text={form.bio}
+            context={{ name: form.fullName, title: form.title, location: form.location, skills: form.skills }}
+            onUse={(t) => setForm((f) => ({ ...f, bio: t }))}
+          />
           <input name="skills" placeholder="Skills, separated by commas" value={form.skills} onChange={handleChange} />
           <input name="resumeUrl" placeholder="Resume link (Google Drive, Dropbox... must start with https://)" value={form.resumeUrl} onChange={handleChange} />
         </section>
@@ -402,6 +447,57 @@ export default function Dashboard() {
               </label>
             ))}
           </div>
+
+          <span className="sub-label">Section order</span>
+          <p className="hint">Drag a row, or use the arrows. Contact always stays at the bottom.</p>
+          <ul className="order-list">
+            {form.sectionOrder.map((id, i) => (
+              <li
+                key={id}
+                className={`order-item ${form.hiddenSections.includes(id) ? "is-hidden" : ""} ${dragOver === i ? "drag-over" : ""}`}
+                draggable
+                onDragStart={() => setDragFrom(i)}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOver(i);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  moveSection(dragFrom, i);
+                  setDragFrom(null);
+                  setDragOver(null);
+                }}
+                onDragEnd={() => {
+                  setDragFrom(null);
+                  setDragOver(null);
+                }}
+              >
+                <span className="order-handle" aria-hidden="true">⠿</span>
+                <span className="order-label">{SECTION_LABELS[id]}</span>
+                {form.hiddenSections.includes(id) && <span className="order-tag">hidden</span>}
+                <span className="order-btns">
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() => moveSection(i, i - 1)}
+                    disabled={i === 0}
+                    aria-label={`Move ${SECTION_LABELS[id]} up`}
+                  >
+                    ▲
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() => moveSection(i, i + 1)}
+                    disabled={i === form.sectionOrder.length - 1}
+                    aria-label={`Move ${SECTION_LABELS[id]} down`}
+                  >
+                    ▼
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section>
@@ -414,6 +510,13 @@ export default function Dashboard() {
               <input placeholder="Company" value={x.company} onChange={(e) => setItem("experience", i, "company", e.target.value)} />
               <input placeholder="Period (e.g. Jun 2025 to Dec 2025)" value={x.period} onChange={(e) => setItem("experience", i, "period", e.target.value)} />
               <textarea rows="3" placeholder="What you did" value={x.description} onChange={(e) => setItem("experience", i, "description", e.target.value)} />
+              <AiHelper
+                token={token}
+                kind="experience"
+                text={x.description}
+                context={{ role: x.role, company: x.company, period: x.period }}
+                onUse={(t) => setItem("experience", i, "description", t)}
+              />
               <button type="button" className="ghost" onClick={() => removeItem("experience", i)}>Remove</button>
             </div>
           ))}
@@ -443,7 +546,54 @@ export default function Dashboard() {
         </section>
 
         <section>
-          <h2>5. Projects</h2>
+          <h2>5. More about you</h2>
+
+          <span className="sub-label">Achievements</span>
+          {form.achievements.map((x, i) => (
+            <div className="proj" key={i}>
+              <input placeholder="Title (e.g. Winner, college hackathon)" value={x.title} onChange={(e) => setItem("achievements", i, "title", e.target.value)} />
+              <input placeholder="Details (optional)" value={x.detail} onChange={(e) => setItem("achievements", i, "detail", e.target.value)} />
+              <input placeholder="Year" value={x.year} onChange={(e) => setItem("achievements", i, "year", e.target.value)} />
+              <button type="button" className="ghost" onClick={() => removeItem("achievements", i)}>Remove</button>
+            </div>
+          ))}
+          <button type="button" className="ghost" onClick={() => addItem("achievements")}>+ Add achievement</button>
+
+          <span className="sub-label">Services</span>
+          {form.services.map((x, i) => (
+            <div className="proj" key={i}>
+              <input placeholder="Service name (e.g. Website development)" value={x.name} onChange={(e) => setItem("services", i, "name", e.target.value)} />
+              <textarea rows="3" placeholder="What is included" value={x.description} onChange={(e) => setItem("services", i, "description", e.target.value)} />
+              <button type="button" className="ghost" onClick={() => removeItem("services", i)}>Remove</button>
+            </div>
+          ))}
+          <button type="button" className="ghost" onClick={() => addItem("services")}>+ Add service</button>
+
+          <span className="sub-label">Testimonials</span>
+          <p className="hint">Only add real feedback from people who agreed to be quoted.</p>
+          {form.testimonials.map((x, i) => (
+            <div className="proj" key={i}>
+              <textarea rows="3" placeholder="What they said" value={x.quote} onChange={(e) => setItem("testimonials", i, "quote", e.target.value)} />
+              <input placeholder="Their name" value={x.author} onChange={(e) => setItem("testimonials", i, "author", e.target.value)} />
+              <input placeholder="Their role or company" value={x.role} onChange={(e) => setItem("testimonials", i, "role", e.target.value)} />
+              <button type="button" className="ghost" onClick={() => removeItem("testimonials", i)}>Remove</button>
+            </div>
+          ))}
+          <button type="button" className="ghost" onClick={() => addItem("testimonials")}>+ Add testimonial</button>
+
+          <span className="sub-label">Languages</span>
+          {form.languages.map((x, i) => (
+            <div className="proj" key={i}>
+              <input placeholder="Language (e.g. English)" value={x.name} onChange={(e) => setItem("languages", i, "name", e.target.value)} />
+              <input placeholder="Level (e.g. Fluent)" value={x.level} onChange={(e) => setItem("languages", i, "level", e.target.value)} />
+              <button type="button" className="ghost" onClick={() => removeItem("languages", i)}>Remove</button>
+            </div>
+          ))}
+          <button type="button" className="ghost" onClick={() => addItem("languages")}>+ Add language</button>
+        </section>
+
+        <section>
+          <h2>6. Projects</h2>
           {form.projects.map((p, i) => (
             <div className="proj" key={i}>
               {p.image && <img className="proj-prev" src={p.image} alt="" />}
@@ -476,6 +626,13 @@ export default function Dashboard() {
               )}
               <input placeholder="Project title" value={p.title} onChange={(e) => setItem("projects", i, "title", e.target.value)} />
               <input placeholder="Short description" value={p.description} onChange={(e) => setItem("projects", i, "description", e.target.value)} />
+              <AiHelper
+                token={token}
+                kind="project"
+                text={p.description}
+                context={{ projectTitle: p.title, tech: p.tech }}
+                onUse={(t) => setItem("projects", i, "description", t)}
+              />
               <input placeholder="Link (https://...)" value={p.link} onChange={(e) => setItem("projects", i, "link", e.target.value)} />
               <input placeholder="Tech, separated by commas" value={p.tech} onChange={(e) => setItem("projects", i, "tech", e.target.value)} />
               <button type="button" className="ghost" onClick={() => removeItem("projects", i)}>Remove project</button>
@@ -485,7 +642,7 @@ export default function Dashboard() {
         </section>
 
         <section>
-          <h2>6. Links</h2>
+          <h2>7. Links</h2>
           <input name="github" placeholder="GitHub URL" value={form.github} onChange={handleChange} />
           <input name="linkedin" placeholder="LinkedIn URL" value={form.linkedin} onChange={handleChange} />
           <input name="website" placeholder="Website URL" value={form.website} onChange={handleChange} />
@@ -493,7 +650,7 @@ export default function Dashboard() {
         </section>
 
         <section>
-          <h2>7. Publish</h2>
+          <h2>8. Publish</h2>
           <label className="check">
             <input type="checkbox" name="isPublished" checked={form.isPublished} onChange={handleChange} />
             Make my portfolio public
@@ -514,6 +671,16 @@ export default function Dashboard() {
               <input value={slug} placeholder="your-name" onChange={(e) => setSlug(e.target.value)} />
             </div>
           </label>
+
+          <div className="preview-links">
+            <a className="view-btn" href="/preview" target="_blank" rel="noreferrer">
+              Preview saved draft ↗
+            </a>
+            <a className="view-btn" href="/preview/resume" target="_blank" rel="noreferrer">
+              Preview resume ↗
+            </a>
+          </div>
+          <p className="hint">Previews show what you last saved, so click Save portfolio first.</p>
 
           {slug && form.isPublished && (
             <>

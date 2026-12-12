@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import "./PublicPortfolio.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 // Templates that open in dark mode (visitors can still switch)
-const DARK_DEFAULT = ["developer", "neon", "terminal"];
+const DARK_DEFAULT = ["developer", "neon", "terminal", "aurora", "blueprint"];
+// The sections between the header and Contact, in their default order
+const DEFAULT_ORDER = [
+  "skills", "projects", "experience", "education", "certifications",
+  "achievements", "services", "testimonials", "languages",
+];
 
 // Only allow normal web links, never javascript: or similar
 const safeUrl = (u) => (u && /^https?:\/\//i.test(u) ? u : null);
@@ -31,9 +36,15 @@ const readableOn = (hex) => {
 
 const EMPTY_MSG = { name: "", email: "", message: "", website: "" };
 
-export default function PublicPortfolio() {
-  const { slug } = useParams();
+// preview = the owner looking at their saved draft (works even if not published)
+export default function PublicPortfolio({ preview = false }) {
+  const { slug: routeSlug } = useParams();
+  const navigate = useNavigate();
+  const token = localStorage.getItem("token");
+
   const [p, setP] = useState(null);
+  const slug = preview ? p?.slug || "" : routeSlug;
+
   const [error, setError] = useState("");
   const [override, setOverride] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -47,33 +58,57 @@ export default function PublicPortfolio() {
   const [msgError, setMsgError] = useState("");
 
   useEffect(() => {
-    fetch(`${API}/api/portfolio/public/${slug}`)
+    if (preview && !token) {
+      navigate("/login");
+      return;
+    }
+
+    const url = preview
+      ? `${API}/api/portfolio/me`
+      : `${API}/api/portfolio/public/${routeSlug}`;
+    const headers = preview ? { Authorization: `Bearer ${token}` } : {};
+
+    fetch(url, { headers })
       .then(async (res) => {
+        if (preview && res.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          navigate("/login");
+          return null;
+        }
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Not found");
+        if (!res.ok) throw new Error(data?.error || "Not found");
+        if (!data) {
+          throw new Error("Nothing to preview yet. Fill in your details in the dashboard and save first.");
+        }
+        return data;
+      })
+      .then((data) => {
+        if (!data) return;
         setP(data);
-        document.title = `${data.fullName || "Portfolio"} – Portify`;
+        document.title = `${preview ? "Preview: " : ""}${data.fullName || "Portfolio"} – Portify`;
       })
       .catch((err) => setError(err.message));
-  }, [slug]);
+  }, [preview, routeSlug, token, navigate]);
 
   // Remember (in this browser) if the visitor already rated this portfolio
   useEffect(() => {
+    if (preview || !slug) return;
     try {
       setMyRating(Number(localStorage.getItem(`portify-rated-${slug}`)) || 0);
     } catch {
       setMyRating(0);
     }
-  }, [slug]);
+  }, [slug, preview]);
 
   // Show the rating popup after the print / save-as-PDF window closes
   useEffect(() => {
     const onAfterPrint = () => {
-      if (!myRating) setShowRate(true);
+      if (!preview && !myRating) setShowRate(true);
     };
     window.addEventListener("afterprint", onAfterPrint);
     return () => window.removeEventListener("afterprint", onAfterPrint);
-  }, [myRating]);
+  }, [myRating, preview]);
 
   // Close the popup with the Escape key
   useEffect(() => {
@@ -84,9 +119,10 @@ export default function PublicPortfolio() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [showRate]);
-    // Count one view per browser per day
+
+  // Count one view per browser per day (never in preview)
   useEffect(() => {
-    if (!p) return;
+    if (!p || preview) return;
     const key = `portify-viewed-${slug}`;
     const today = new Date().toISOString().slice(0, 10);
     try {
@@ -96,7 +132,7 @@ export default function PublicPortfolio() {
       /* storage not available */
     }
     fetch(`${API}/api/views/${slug}`, { method: "POST" }).catch(() => {});
-  }, [p, slug]);
+  }, [p, slug, preview]);
 
   if (error) return <div className="pp-center">{error}</div>;
   if (!p) return <div className="pp-center">Loading...</div>;
@@ -118,11 +154,19 @@ export default function PublicPortfolio() {
     ? ` pp-font-${p.font}`
     : "";
 
+  // Saved order first, then any sections missing from it
+  const seen = new Set();
+  const order = [...(Array.isArray(p.sectionOrder) ? p.sectionOrder : []), ...DEFAULT_ORDER].filter(
+    (id) => DEFAULT_ORDER.includes(id) && !seen.has(id) && seen.add(id)
+  );
+
   const copyLink = async () => {
+        track("copyLink");
     // Online: copy the share link, which shows a nice preview card on LinkedIn and WhatsApp
     const url = API.startsWith("http://localhost")
       ? window.location.href
-      : `${API}/share/${slug}`;    try {
+      : `${API}/share/${slug}`;
+    try {
       await navigator.clipboard.writeText(url);
     } catch {
       window.prompt("Copy this link:", url);
@@ -133,10 +177,12 @@ export default function PublicPortfolio() {
   };
 
   // Opens the print window: choose "Save as PDF" as the destination
-  const downloadPdf = () => window.print();
-
+  const downloadPdf = () => {
+    track("pdf");
+    window.print();
+  };
   const rate = async (value) => {
-    if (myRating || rateBusy) return;
+    if (preview || myRating || rateBusy) return;
     setRateBusy(true);
     setRateMsg("");
     try {
@@ -171,6 +217,7 @@ export default function PublicPortfolio() {
 
   const sendMessage = async (e) => {
     e.preventDefault();
+    if (preview) return;
     setMsgStatus("sending");
     setMsgError("");
     try {
@@ -204,20 +251,237 @@ export default function PublicPortfolio() {
   const resume = safeUrl(p.resumeUrl);
   const acceptMessages = p.acceptMessages !== false;
 
-  const hasSkills = p.skills?.length > 0 && !hidden.includes("skills");
-  const hasProjects = p.projects?.length > 0 && !hidden.includes("projects");
-  const hasExperience = p.experience?.length > 0 && !hidden.includes("experience");
-  const hasEducation = p.education?.length > 0 && !hidden.includes("education");
-  const hasCerts = p.certifications?.length > 0 && !hidden.includes("certifications");
+  const show = (list, id) => list?.length > 0 && !hidden.includes(id);
+  const hasSkills = show(p.skills, "skills");
+  const hasProjects = show(p.projects, "projects");
+  const hasExperience = show(p.experience, "experience");
   const hasContact = (linkItems.length > 0 || acceptMessages) && !hidden.includes("contact");
   const showEmailCta = !!links.email && !hidden.includes("contact");
+  const hasResumeData =
+    (p.experience?.length || 0) +
+      (p.education?.length || 0) +
+      (p.skills?.length || 0) +
+      (p.projects?.length || 0) >
+    0;
+
+  // Each section, ready to be placed in the saved order
+  const blocks = {
+    skills: hasSkills && (
+      <section key="skills" id="skills">
+        <h3>Skills</h3>
+        <ul className="pp-chips">
+          {p.skills.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
+      </section>
+    ),
+
+    projects: hasProjects && (
+      <section key="projects" id="projects">
+        <h3>Projects</h3>
+        <div className="pp-projects">
+          {p.projects.map((pr, i) => (
+            <article key={i}>
+              <span className="pp-num">{String(i + 1).padStart(2, "0")}</span>
+              <div className="pp-proj-body">
+                {safeImg(pr.image) && (
+                  <img
+                    className="pp-proj-img"
+                    src={safeImg(pr.image)}
+                    alt={`${pr.title} screenshot`}
+                    loading="lazy"
+                  />
+                )}
+                <h4>
+                  {safeUrl(pr.link) ? (
+                    <a
+                      href={safeUrl(pr.link)}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-print={safeUrl(pr.link)}
+                    >
+                      {pr.title} ↗
+                    </a>
+                  ) : (
+                    pr.title
+                  )}
+                </h4>
+                {pr.description && <p>{pr.description}</p>}
+                {pr.tech?.length > 0 && (
+                  <ul className="pp-tech">
+                    {pr.tech.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    ),
+
+    experience: hasExperience && (
+      <section key="experience" id="experience">
+        <h3>Experience</h3>
+        <ul className="pp-timeline">
+          {p.experience.map((x, i) => (
+            <li key={i}>
+              <strong>{x.role}</strong>
+              {x.company && <span> · {x.company}</span>}
+              {x.period && <small>{x.period}</small>}
+              {x.description && <p>{x.description}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ),
+
+    education: show(p.education, "education") && (
+      <section key="education" id="education">
+        <h3>Education</h3>
+        <ul className="pp-timeline">
+          {p.education.map((x, i) => (
+            <li key={i}>
+              <strong>{x.school}</strong>
+              {x.degree && <span> · {x.degree}</span>}
+              {x.year && <small>{x.year}</small>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ),
+
+    certifications: show(p.certifications, "certifications") && (
+      <section key="certifications" id="certifications">
+        <h3>Certifications</h3>
+        <ul className="pp-timeline">
+          {p.certifications.map((x, i) => (
+            <li key={i}>
+              <strong>{x.name}</strong>
+              {x.issuer && <span> · {x.issuer}</span>}
+              {x.year && <small>{x.year}</small>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ),
+
+    achievements: show(p.achievements, "achievements") && (
+      <section key="achievements" id="achievements">
+        <h3>Achievements</h3>
+        <ul className="pp-timeline">
+          {p.achievements.map((x, i) => (
+            <li key={i}>
+              <strong>{x.title}</strong>
+              {x.year && <small>{x.year}</small>}
+              {x.detail && <p>{x.detail}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ),
+
+    services: show(p.services, "services") && (
+      <section key="services" id="services">
+        <h3>Services</h3>
+        <div className="pp-cards">
+          {p.services.map((x, i) => (
+            <div className="pp-card" key={i}>
+              <h4>{x.name}</h4>
+              {x.description && <p>{x.description}</p>}
+            </div>
+          ))}
+        </div>
+      </section>
+    ),
+
+    testimonials: show(p.testimonials, "testimonials") && (
+      <section key="testimonials" id="testimonials">
+        <h3>Testimonials</h3>
+        <div className="pp-quotes">
+          {p.testimonials.map((x, i) => (
+            <blockquote className="pp-quote" key={i}>
+              <p>“{x.quote}”</p>
+              <div className="pp-quote-by">
+                {x.author}
+                {x.role ? `, ${x.role}` : ""}
+              </div>
+            </blockquote>
+          ))}
+        </div>
+      </section>
+    ),
+
+    languages: show(p.languages, "languages") && (
+      <section key="languages" id="languages">
+        <h3>Languages</h3>
+        <ul className="pp-chips">
+          {p.languages.map((x, i) => (
+            <li key={i}>
+              {x.name}
+              {x.level ? ` · ${x.level}` : ""}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ),
+  };
+
+    // ---- Click tracking (counts only, and never in preview) ----
+  const track = (key) => {
+    if (preview || !slug || !key) return;
+    fetch(`${API}/api/views/${slug}/click`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key }),
+      keepalive: true,
+    }).catch(() => {});
+  };
+
+  // One listener for the whole page: work out which link was clicked from its address
+  const trackClick = (e) => {
+    const a = e.target.closest ? e.target.closest("a") : null;
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    if (href.startsWith("mailto:")) return track("email");
+    if (resume && href === resume) return track("resume");
+    if (a.origin === window.location.origin && a.pathname.endsWith("/resume")) {
+      return track("resumePage");
+    }
+    for (const [key, url] of [
+      ["github", links.github],
+      ["linkedin", links.linkedin],
+      ["website", links.website],
+    ]) {
+      if (url && href === url) return track(key);
+    }
+    const i = (p.projects || []).findIndex((pr) => pr.link && href === pr.link);
+    if (i >= 0 && i < 20) track(`project-${i}`);
+  };
 
   return (
     <div
       className={`pp pp-${template}${fontClass}`}
       data-mode={mode}
       style={rootStyle}
+      onClick={trackClick}
     >
+      {preview && (
+        <div className="pp-preview-bar">
+          <span>👀 Preview: only you can see this saved draft</span>
+          <div>
+            <Link to="/dashboard">← Back to dashboard</Link>
+            {p.isPublished && (
+              <a href={`/p/${p.slug}`} target="_blank" rel="noreferrer">
+                Open public page ↗
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
       <header className="pp-nav">
         <a href="#top" className="pp-brand">
           <span className="pp-avatar">{initials(name)}</span>
@@ -230,16 +494,18 @@ export default function PublicPortfolio() {
           {hasContact && <a href="#contact">Contact</a>}
 
           <div className="pp-actions">
-            <button
-              type="button"
-              className="pp-act"
-              onClick={copyLink}
-              aria-label="Copy link to this portfolio"
-              title="Copy link"
-            >
-              <span aria-hidden="true">🔗</span>
-              <span className="lbl">{copied ? "Copied ✓" : "Copy link"}</span>
-            </button>
+            {!preview && (
+              <button
+                type="button"
+                className="pp-act"
+                onClick={copyLink}
+                aria-label="Copy link to this portfolio"
+                title="Copy link"
+              >
+                <span aria-hidden="true">🔗</span>
+                <span className="lbl">{copied ? "Copied ✓" : "Copy link"}</span>
+              </button>
+            )}
             <button
               type="button"
               className="pp-act"
@@ -285,6 +551,14 @@ export default function PublicPortfolio() {
                 Get in touch
               </a>
             )}
+            {hasResumeData && (
+              <Link
+                to={preview ? "/preview/resume" : `/p/${slug}/resume`}
+                className="pp-btn ghost"
+              >
+                Resume page
+              </Link>
+            )}
             {resume && (
               <a href={resume} target="_blank" rel="noreferrer" className="pp-btn ghost">
                 Resume ↗
@@ -304,109 +578,7 @@ export default function PublicPortfolio() {
           </div>
         </section>
 
-        {hasSkills && (
-          <section id="skills">
-            <h3>Skills</h3>
-            <ul className="pp-chips">
-              {p.skills.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {hasProjects && (
-          <section id="projects">
-            <h3>Projects</h3>
-            <div className="pp-projects">
-              {p.projects.map((pr, i) => (
-                <article key={i}>
-                  <span className="pp-num">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div className="pp-proj-body">
-                    {safeImg(pr.image) && (
-                      <img
-                        className="pp-proj-img"
-                        src={safeImg(pr.image)}
-                        alt={`${pr.title} screenshot`}
-                        loading="lazy"
-                      />
-                    )}
-                    <h4>
-                      {safeUrl(pr.link) ? (
-                        <a
-                          href={safeUrl(pr.link)}
-                          target="_blank"
-                          rel="noreferrer"
-                          data-print={safeUrl(pr.link)}
-                        >
-                          {pr.title} ↗
-                        </a>
-                      ) : (
-                        pr.title
-                      )}
-                    </h4>
-                    {pr.description && <p>{pr.description}</p>}
-                    {pr.tech?.length > 0 && (
-                      <ul className="pp-tech">
-                        {pr.tech.map((t) => (
-                          <li key={t}>{t}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {hasExperience && (
-          <section id="experience">
-            <h3>Experience</h3>
-            <ul className="pp-timeline">
-              {p.experience.map((x, i) => (
-                <li key={i}>
-                  <strong>{x.role}</strong>
-                  {x.company && <span> · {x.company}</span>}
-                  {x.period && <small>{x.period}</small>}
-                  {x.description && <p>{x.description}</p>}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {hasEducation && (
-          <section id="education">
-            <h3>Education</h3>
-            <ul className="pp-timeline">
-              {p.education.map((x, i) => (
-                <li key={i}>
-                  <strong>{x.school}</strong>
-                  {x.degree && <span> · {x.degree}</span>}
-                  {x.year && <small>{x.year}</small>}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {hasCerts && (
-          <section id="certifications">
-            <h3>Certifications</h3>
-            <ul className="pp-timeline">
-              {p.certifications.map((x, i) => (
-                <li key={i}>
-                  <strong>{x.name}</strong>
-                  {x.issuer && <span> · {x.issuer}</span>}
-                  {x.year && <small>{x.year}</small>}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {order.map((id) => blocks[id])}
 
         {hasContact && (
           <section id="contact">
@@ -451,6 +623,7 @@ export default function PublicPortfolio() {
                     onChange={changeMsg}
                     required
                     maxLength={100}
+                    disabled={preview}
                   />
                   <input
                     name="email"
@@ -460,6 +633,7 @@ export default function PublicPortfolio() {
                     onChange={changeMsg}
                     required
                     maxLength={200}
+                    disabled={preview}
                   />
                   <textarea
                     name="message"
@@ -469,6 +643,7 @@ export default function PublicPortfolio() {
                     onChange={changeMsg}
                     required
                     maxLength={2000}
+                    disabled={preview}
                   />
                   {/* Hidden field: real people never see or fill this */}
                   <input
@@ -481,10 +656,18 @@ export default function PublicPortfolio() {
                     aria-hidden="true"
                   />
                   {msgError && <p className="pp-msg-err" role="alert">{msgError}</p>}
-                  <button type="submit" className="pp-btn" disabled={msgStatus === "sending"}>
+                  <button
+                    type="submit"
+                    className="pp-btn"
+                    disabled={preview || msgStatus === "sending"}
+                  >
                     {msgStatus === "sending" ? "Sending..." : "Send message"}
                   </button>
-                  <p className="pp-msg-note">Your email is only shared with {firstName}.</p>
+                  <p className="pp-msg-note">
+                    {preview
+                      ? "Messages are turned off in preview."
+                      : `Your email is only shared with ${firstName}.`}
+                  </p>
                 </form>
               ))}
           </section>

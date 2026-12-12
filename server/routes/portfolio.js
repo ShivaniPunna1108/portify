@@ -4,6 +4,7 @@ import Portfolio from "../models/Portfolio.js";
 import PortfolioMessage from "../models/PortfolioMessage.js";
 import User from "../models/User.js";
 import auth from "../middleware/auth.js";
+import { notifyNewMessage } from "../utils/notify.js";
 
 const router = express.Router();
 
@@ -12,11 +13,14 @@ const FIELDS = [
   "skills", "education", "projects", "links", "isPublished",
   "listed", "acceptMessages", "accent", "font", "hiddenSections",
   "photo", "resumeUrl", "experience", "certifications",
-];
+  "achievements", "services", "testimonials", "languages", "sectionOrder",];
 
 const RESERVED = ["login", "signup", "dashboard", "api", "p", "admin", "inbox"];
-const SECTIONS = ["skills", "projects", "contact", "experience", "education", "certifications"];
-const FONTS = ["", "sans", "serif", "mono"];
+const CONTENT_SECTIONS = [
+  "skills", "projects", "experience", "education", "certifications",
+  "achievements", "services", "testimonials", "languages",
+];
+const SECTIONS = [...CONTENT_SECTIONS, "contact"];const FONTS = ["", "sans", "serif", "mono"];
 
 // Images must come from Cloudinary (https). Resume links must be https.
 const IMAGE_RE = /^https:\/\/res\.cloudinary\.com\/\S+$/;
@@ -142,6 +146,31 @@ router.put("/me", auth, async (req, res) => {
     if (updates.projects !== undefined) {
       updates.projects = cleanProjects(updates.projects);
     }
+        if (updates.achievements !== undefined) {
+      updates.achievements = cleanList(updates.achievements, ["title", "detail", "year"]);
+    }
+    if (updates.services !== undefined) {
+      updates.services = cleanList(updates.services, ["name", "description"], 12);
+    }
+    if (updates.languages !== undefined) {
+      updates.languages = cleanList(updates.languages, ["name", "level"], 12);
+    }
+    if (updates.testimonials !== undefined) {
+      updates.testimonials = (Array.isArray(updates.testimonials) ? updates.testimonials : [])
+        .slice(0, 10)
+        .map((t) => ({
+          quote: text(t?.quote, 500),
+          author: text(t?.author, 100),
+          role: text(t?.role, 120),
+        }))
+        .filter((t) => t.quote);
+    }
+    if (updates.sectionOrder !== undefined) {
+      const seen = new Set();
+      updates.sectionOrder = (Array.isArray(updates.sectionOrder) ? updates.sectionOrder : []).filter(
+        (id) => CONTENT_SECTIONS.includes(id) && !seen.has(id) && seen.add(id)
+      );
+    }
 
     let portfolio = await Portfolio.findOne({ user: req.userId });
     if (!portfolio) {
@@ -171,6 +200,11 @@ router.put("/me", auth, async (req, res) => {
         }
         portfolio.slug = wanted;
       }
+    }
+        if (portfolio.blocked && portfolio.isPublished) {
+      return res.status(403).json({
+        error: "This portfolio was taken offline by the site admin. Please contact support.",
+      });
     }
 
     await portfolio.save();
@@ -343,6 +377,10 @@ router.post("/public/:slug/message", async (req, res) => {
       email: email.toLowerCase(),
       message,
     });
+        // Tell the owner by email (this never blocks or fails the visitor's request)
+    notifyNewMessage(portfolio._id, { name, email: email.toLowerCase(), message }).catch((e) =>
+      console.error("Message notification failed:", e.message)
+    );
     res.status(201).json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: "Could not send your message" });

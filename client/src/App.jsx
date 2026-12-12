@@ -9,10 +9,12 @@ import Dashboard from "./pages/Dashboard";
 import Inbox from "./pages/Inbox";
 import Settings from "./pages/Settings";
 import PublicPortfolio from "./pages/PublicPortfolio";
+import ResumePage from "./pages/ResumePage";
 import SiteLayout from "./site/SiteLayout";
 import TemplatesPage from "./site/TemplatesPage";
 import ExplorePage from "./site/ExplorePage";
 import ContactPage from "./site/ContactPage";
+import Admin from "./pages/Admin";
 import {
   FeaturesPage,
   AboutPage,
@@ -34,7 +36,11 @@ function App() {
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/inbox" element={<Inbox />} />
       <Route path="/settings" element={<Settings />} />
+      <Route path="/admin" element={<Admin />} />
+      <Route path="/preview" element={<PublicPortfolio preview />} />
+      <Route path="/preview/resume" element={<ResumePage preview />} />
       <Route path="/p/:slug" element={<PublicPortfolio />} />
+      <Route path="/p/:slug/resume" element={<ResumePage />} />
 
       <Route element={<SiteLayout />}>
         <Route path="/templates" element={<TemplatesPage />} />

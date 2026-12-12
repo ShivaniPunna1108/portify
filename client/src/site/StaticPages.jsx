@@ -161,6 +161,30 @@ export function PrivacyPage() {
         stored and shown only to you in your Inbox. You can turn this off at any time in your
         dashboard, and delete any message you receive.
       </p>
+            <p>
+        If email notifications are on, we also email a short excerpt of each new message, with the
+        sender's name and email address, to your verified account address. You can turn this off
+        at the top of your Inbox.
+      </p>
+            <h2>AI writing helper</h2>
+      <p>
+        If you use the AI writing helper, the text you ask it to improve, plus the details you choose
+        to include (such as your name, job title and skills), are sent to Google's Gemini service to
+        generate a suggestion. It only runs when you click the button. Always check a suggestion
+        before you publish it.
+      </p>
+            <h2>Administrators</h2>
+      <p>
+        Site administrators can see account details (name, email address and sign-in method) and
+        basic statistics about portfolios, and they can take down portfolios that break the Terms.
+        They cannot read the messages in your private Inbox.
+      </p>
+            <h2>Visits and clicks</h2>
+      <p>
+        Portfolio owners can see simple counts: how many times their page was opened and which links,
+        projects and downloads were clicked. These counts are not linked to names, email addresses or
+        IP addresses.
+      </p>
 
       <h2>In your browser</h2>
       <p>

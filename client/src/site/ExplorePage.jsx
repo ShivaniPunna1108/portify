@@ -62,7 +62,18 @@ export default function ExplorePage() {
           <option value="creative">Creative</option>
           <option value="professional">Professional</option>
           <option value="neon">Neon</option>
-        </select>
+          <option value="elegant">Elegant</option>
+          <option value="bold">Bold</option>
+          <option value="gradient">Gradient</option>
+          <option value="terminal">Terminal</option>
+          <option value="magazine">Magazine</option>
+          <option value="soft">Soft</option>
+          <option value="aurora">Aurora</option>
+          <option value="blueprint">Blueprint</option>
+          <option value="notebook">Notebook</option>
+          <option value="swiss">Swiss</option>
+          <option value="sunset">Sunset</option>
+          <option value="bento">Bento</option>        </select>
       </div>
 
       {error && <p className="st-error">{error}</p>}

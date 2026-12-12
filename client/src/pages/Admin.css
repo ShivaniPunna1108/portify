@@ -1,0 +1,54 @@
+.adm { min-height: 100vh; background: #f4f2ff; color: #16162a; }
+.adm *, .adm *::before, .adm *::after { box-sizing: border-box; }
+.adm-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; text-align: center; padding: 2rem; }
+.adm-center a { color: #6c4de6; font-weight: 600; text-decoration: none; }
+.adm-top { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: #fff; border-bottom: 1px solid #e5e5ee; }
+.adm-back { color: #6c4de6; text-decoration: none; font-weight: 600; }
+.adm-main { max-width: 1050px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+.adm-main h1 { margin: 0 0 1rem; font-size: 2rem; letter-spacing: -0.03em; }
+
+.adm-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.4rem; }
+.adm-tabs button { padding: 0.5rem 1.2rem; border: 1px solid #d9d9e8; border-radius: 999px; background: #fff; font: inherit; font-weight: 600; color: #64648a; cursor: pointer; }
+.adm-tabs button:hover { border-color: #6c4de6; color: #6c4de6; }
+.adm-tabs button.on { background: #6c4de6; border-color: #6c4de6; color: #fff; }
+
+.adm-error { margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: #fff0ef; color: #c0261c; }
+.adm-note { color: #64648a; }
+.adm-muted { color: #8a8aa6; }
+
+.adm-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin-bottom: 1.2rem; }
+@media (max-width: 800px) { .adm-cards { grid-template-columns: repeat(2, 1fr); } }
+.adm-card { padding: 1.1rem; border: 1px solid #e5e5ee; border-radius: 14px; background: #fff; box-shadow: 0 8px 24px rgba(60, 40, 140, 0.05); }
+.adm-card b { display: block; font-size: 1.6rem; letter-spacing: -0.02em; }
+.adm-card small { color: #7a7a96; }
+
+.adm-search { display: flex; gap: 0.6rem; margin-bottom: 1rem; }
+.adm-search input { flex: 1; padding: 0.7rem 0.9rem; border: 1px solid #d9d9e8; border-radius: 10px; font: inherit; }
+.adm-search input:focus { outline: none; border-color: #6c4de6; box-shadow: 0 0 0 4px rgba(108, 77, 230, 0.14); }
+.adm-search button { padding: 0.7rem 1.3rem; border: 0; border-radius: 10px; background: #6c4de6; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+
+.adm-table-wrap { overflow-x: auto; border: 1px solid #e5e5ee; border-radius: 14px; background: #fff; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.adm-table th { padding: 0.8rem 1rem; text-align: left; background: #faf8ff; color: #64648a; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.adm-table td { padding: 0.8rem 1rem; border-top: 1px solid #eeeef6; vertical-align: top; }
+.adm-table a { color: #6c4de6; text-decoration: none; font-weight: 600; }
+.adm-email { color: #64648a; font-size: 0.85rem; margin-right: 0.4rem; word-break: break-all; }
+
+.adm-tag { display: inline-block; margin-left: 0.3rem; padding: 0.05rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
+.adm-tag.ok { background: #e3f7ea; color: #1c7a3c; }
+.adm-tag.warn { background: #fff3d6; color: #8a5a00; }
+.adm-tag.bad { background: #fde4e2; color: #c0261c; }
+.adm-tag.admin { background: #ece5ff; color: #5a3bd6; }
+
+.adm-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.adm-actions button, .adm-actions a { padding: 0.35rem 0.8rem; border: 1px solid #d9d9e8; border-radius: 8px; background: #fff; color: inherit; font: inherit; font-size: 0.82rem; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.adm-actions button:hover { border-color: #6c4de6; color: #6c4de6; }
+.adm-actions .danger:hover { border-color: #c0261c; color: #c0261c; }
+.adm-actions a.primary { background: #6c4de6; border-color: #6c4de6; color: #fff; }
+
+.adm-msgs { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.adm-msgs li { padding: 1.1rem 1.3rem; border: 1px solid #e5e5ee; border-radius: 14px; background: #fff; }
+.adm-msgs li.new { border-left: 4px solid #6c4de6; }
+.adm-msg-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.adm-msg-head time { color: #7a7a96; font-size: 0.85rem; }
+.adm-msgs p { margin: 0.7rem 0 1rem; white-space: pre-wrap; word-break: break-word; line-height: 1.6; }

@@ -25,6 +25,8 @@ export default function InsightsCard({ token }) {
 
   const week = data.last7.reduce((sum, d) => sum + d.count, 0);
   const max = Math.max(1, ...data.last7.map((d) => d.count));
+  const clicks = data.clicks || [];
+  const maxClick = Math.max(1, ...clicks.map((c) => c.count));
 
   return (
     <section>
@@ -69,6 +71,29 @@ export default function InsightsCard({ token }) {
           ))}
         </div>
       )}
+
+      <div className="clicks">
+        <span className="sub-label">
+          Most clicked{data.clickTotal > 0 ? ` (${data.clickTotal} total)` : ""}
+        </span>
+        {clicks.length > 0 ? (
+          <ul>
+            {clicks.map((c) => (
+              <li key={c.key}>
+                <span className="click-name">{c.label}</span>
+                <span className="click-bar">
+                  <i style={{ width: `${(c.count / maxClick) * 100}%` }} />
+                </span>
+                <b>{c.count}</b>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="hint">
+            Clicks on your links, project links and downloads will appear here.
+          </p>
+        )}
+      </div>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import HeroSlider from "../components/HeroSlider";
 import "./Landing.css";
 
 const THEME_KEY = "portify-landing-theme";
@@ -235,6 +236,7 @@ export default function Landing() {
               </Link>
               <a href="#how-it-works" className="lp-btn text lg">See how it works →</a>
             </div>
+            
             <ul className="lp-notes">
               <li>✦ Free to start</li>
               <li>✦ No coding required</li>

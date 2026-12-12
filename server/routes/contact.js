@@ -1,5 +1,6 @@
 import express from "express";
 import Message from "../models/Message.js";
+import { sendContactNotification } from "../utils/sendEmail.js";
 
 const router = express.Router();
 
@@ -42,14 +43,24 @@ router.post("/", async (req, res) => {
     }
 
     await Message.create({
-      name: name.slice(0, 100),
-      email: email.slice(0, 200),
-      message: message.slice(0, 2000),
-    });
+  name: name.slice(0, 100),
+  email: email.slice(0, 200),
+  message: message.slice(0, 2000),
+});
+
+await sendContactNotification({
+  name,
+  email,
+  message,
+});
     res.status(201).json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: "Could not send your message" });
-  }
+  console.log(err);
+
+  res.status(500).json({
+    error: "Could not send your message",
+  });
+}
 });
 
 export default router;
